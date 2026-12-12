@@ -39,3 +39,27 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python / virtual environments (if tooling added locally)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# model caches & downloaded weights
+.cache/
+.mediapipe/
+*.task
+*.onnx
+*.tflite
+*.pt
+*.pth
+*.h5
+
+# editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+
