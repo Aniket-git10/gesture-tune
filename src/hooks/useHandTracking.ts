@@ -60,17 +60,19 @@ export function useHandTracking() {
   const lastVideoTimeRef = useRef<number>(-1);
 
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
-
   const mappingConfigRef = useRef(mappingConfig);
-  mappingConfigRef.current = mappingConfig;
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  useEffect(() => {
+    mappingConfigRef.current = mappingConfig;
+  }, [mappingConfig]);
 
   // Stop current audio voices on input mode, capo fret, or instrument change
   useEffect(() => {
     audioSynth.stopAll();
-    setActiveNotes([]);
-    setChordResult(recognizeChord([]));
-    setActiveGestureId(undefined);
   }, [settings.inputMode, settings.capoFret, settings.instrumentId]);
 
   // Initialize and unlock Audio Context & Sync Instrument
@@ -89,6 +91,16 @@ export function useHandTracking() {
 
   const updateSettings = useCallback((newSettings: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...newSettings }));
+    if (
+      newSettings.inputMode !== undefined ||
+      newSettings.capoFret !== undefined ||
+      newSettings.instrumentId !== undefined
+    ) {
+      audioSynth.stopAll();
+      setActiveNotes([]);
+      setChordResult(recognizeChord([]));
+      setActiveGestureId(undefined);
+    }
   }, []);
 
   const refreshDevices = useCallback(async () => {

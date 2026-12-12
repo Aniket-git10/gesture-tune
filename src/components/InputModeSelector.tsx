@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Sliders, Hand, Disc, Music, Lock } from 'lucide-react';
 import { InputModeId } from '@/types';
 import { INPUT_MODES } from '@/lib/inputModes/registry';
+
+const emptySubscribe = () => () => {};
 
 interface InputModeSelectorProps {
   currentMode: InputModeId;
@@ -14,13 +16,11 @@ interface InputModeSelectorProps {
 export function InputModeSelector({ currentMode, onSelectMode }: InputModeSelectorProps) {
   const [isOpen, setIsOpen]   = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number; width: number }>({ top: 0, right: 0, width: 280 });
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef   = useRef<HTMLDivElement | null>(null);
 
   const activeModeDef = INPUT_MODES.find((m) => m.id === currentMode) || INPUT_MODES[0];
-
-  useEffect(() => { setMounted(true); }, []);
 
   const updatePosition = () => {
     if (buttonRef.current) {

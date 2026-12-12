@@ -124,7 +124,7 @@ export function Sitar3DModel({
 
     // 5. Animation Frame Loop (Slow Floating & Glowing Pulse)
     let animFrameId: number;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
       if (!isSubscribed) return;

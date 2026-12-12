@@ -13,29 +13,27 @@ export function SoundWaveVisualizer({
   active,
   barCount = 20,
 }: SoundWaveVisualizerProps) {
-  const [heights, setHeights] = useState<number[]>(Array(barCount).fill(10));
+  const [heights, setHeights] = useState<number[]>(Array(barCount).fill(8));
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    if (!active) return;
 
-    if (active) {
-      interval = setInterval(() => {
-        setHeights(
-          Array.from({ length: barCount }, (_, i) => {
-            const centerFactor = 1 - Math.abs(i - barCount / 2) / (barCount / 2);
-            const randomH = Math.random() * 65 + 20;
-            return Math.min(100, Math.max(12, randomH * (0.4 + centerFactor * 0.6)));
-          })
-        );
-      }, 80);
-    } else {
-      setHeights(Array(barCount).fill(8));
-    }
+    const interval = setInterval(() => {
+      setHeights(
+        Array.from({ length: barCount }, (_, i) => {
+          const centerFactor = 1 - Math.abs(i - barCount / 2) / (barCount / 2);
+          const randomH = Math.random() * 65 + 20;
+          return Math.min(100, Math.max(12, randomH * (0.4 + centerFactor * 0.6)));
+        })
+      );
+    }, 80);
 
     return () => {
-      if (interval) clearInterval(interval);
+      clearInterval(interval);
     };
   }, [active, barCount]);
+
+  const displayHeights = active ? heights : Array(barCount).fill(8);
 
   return (
     <div
@@ -51,7 +49,7 @@ export function SoundWaveVisualizer({
         border: '1px solid var(--separator-subtle)',
       }}
     >
-      {heights.map((h, idx) => (
+      {displayHeights.map((h, idx) => (
         <motion.div
           key={idx}
           animate={{ height: `${h}%` }}

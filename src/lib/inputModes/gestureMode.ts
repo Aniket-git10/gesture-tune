@@ -3,6 +3,7 @@ import {
   ActiveNoteInfo,
   ChordResult,
   FingerState,
+  Finger,
 } from '@/types';
 import { parseNote, transposeNote } from '../noteMapping';
 import { InputModeHandler, InputModeProcessResult, GestureDefinition } from './types';
@@ -228,7 +229,7 @@ export const gestureModeHandler: InputModeHandler = {
       return {
         note: noteStr,
         hand: handSide,
-        finger: (['thumb', 'index', 'middle', 'ring', 'pinky'][idx % 5]) as any,
+        finger: (['thumb', 'index', 'middle', 'ring', 'pinky'][idx % 5]) as Finger,
         pitchClass,
         octave,
       };
