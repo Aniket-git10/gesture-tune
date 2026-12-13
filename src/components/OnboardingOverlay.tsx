@@ -68,28 +68,28 @@ export function OnboardingOverlay({ isOpen, onDismiss }: OnboardingOverlayProps)
         aria-labelledby="onboarding-title"
         style={{
           width: '100%',
-          maxWidth: '480px',
-          maxHeight: 'min(88dvh, 640px)',
+          maxWidth: '460px',
+          maxHeight: 'min(92dvh, 620px)',
           overflowY: 'auto',
           background: '#ffffff',
           borderRadius: '18px',
           border: '1px solid rgba(0, 0, 0, 0.08)',
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.2)',
-          padding: '20px',
+          padding: '16px 18px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '16px',
+          gap: '12px',
         }}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
               id="onboarding-title"
-              style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}
+              style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}
             >
               Welcome to Chordture
             </h2>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
               Play music with your hands in three quick steps:
             </p>
           </div>
@@ -115,18 +115,18 @@ export function OnboardingOverlay({ isOpen, onDismiss }: OnboardingOverlayProps)
           </button>
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {STEPS.map(({ step, title, description, icon: Icon }) => (
             <div
               key={step}
-              className="flex items-start gap-3 p-3 rounded-[12px]"
+              className="flex items-start gap-2.5 p-2.5 rounded-[10px]"
               style={{ background: 'var(--surface-inset)' }}
             >
               <div
                 style={{
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '8px',
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '7px',
                   background: '#ffffff',
                   border: '1px solid var(--separator)',
                   display: 'flex',
@@ -136,13 +136,13 @@ export function OnboardingOverlay({ isOpen, onDismiss }: OnboardingOverlayProps)
                   flexShrink: 0,
                 }}
               >
-                <Icon style={{ width: '14px', height: '14px' }} />
+                <Icon style={{ width: '13px', height: '13px' }} />
               </div>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                   {step}. {title}
                 </div>
-                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0', lineHeight: 1.45 }}>
+                <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)', margin: '1px 0 0 0', lineHeight: 1.4 }}>
                   {description}
                 </p>
               </div>
@@ -150,7 +150,7 @@ export function OnboardingOverlay({ isOpen, onDismiss }: OnboardingOverlayProps)
           ))}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-2">
           <button type="button" onClick={onDismiss} className="mac-primary-pill">
             Get Started
           </button>
