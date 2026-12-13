@@ -5,7 +5,7 @@ import { Camera, AlertTriangle, RefreshCw, Hand as HandIcon, ShieldAlert, VideoO
 import { HandDetectionData, ChordResult } from '@/types';
 import { CircularDialOverlay } from '@/components/CircularDialOverlay';
 import { getThemeConfig } from '@/lib/theme';
-import type { TrackingErrorType } from '@/hooks/useHandTracking';
+import type { TrackingErrorType, PerfMetrics } from '@/hooks/useHandTracking';
 
 interface CameraFeedProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -20,6 +20,8 @@ interface CameraFeedProps {
   instrumentId?: string;
   inputMode?: string;
   activeNote?: string;
+  showPerfHud?: boolean;
+  perfMetrics?: PerfMetrics;
   onRetry?: () => void;
 }
 
@@ -36,6 +38,8 @@ export function CameraFeed({
   instrumentId,
   inputMode,
   activeNote,
+  showPerfHud = false,
+  perfMetrics,
   onRetry,
 }: CameraFeedProps) {
   const leftHandDetected  = detectedHands.some((h) => h.hand === 'Left');
@@ -59,8 +63,12 @@ export function CameraFeed({
 
     const renderWave = () => {
       if (!isRunning || !canvas) return;
-      const w = (canvas.width  = canvas.clientWidth);
-      const h = (canvas.height = canvas.clientHeight);
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+      }
+      const w = canvas.width;
+      const h = canvas.height;
 
       ctx.clearRect(0, 0, w, h);
 
@@ -328,6 +336,35 @@ export function CameraFeed({
                 : 'Scanning for hands…'}
             </span>
           </div>
+
+          {/* Optional Performance HUD (off by default) */}
+          {showPerfHud && (
+            <div
+              aria-live="off"
+              style={{
+                position: 'absolute',
+                top: '44px',
+                left: '14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                background: 'rgba(0, 0, 0, 0.62)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                pointerEvents: 'none',
+                zIndex: 20,
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                fontSize: '10.5px',
+                color: 'rgba(255, 255, 255, 0.9)',
+              }}
+            >
+              <span>{perfMetrics?.fps ?? 0} FPS</span>
+              <span style={{ color: 'rgba(255,255,255,0.35)' }}>|</span>
+              <span>{perfMetrics?.latencyMs ?? 0} ms</span>
+            </div>
+          )}
 
           {/* Top-right: L / R hand indicators */}
           <div

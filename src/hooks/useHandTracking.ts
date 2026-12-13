@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { getHandLandmarker } from '@/lib/handDetection';
 import { detectFingerExtensions, correctHandedness, FingerStateDebouncer } from '@/lib/fingerExtension';
-import { getActiveNotesFromGestures, loadSavedMapping, saveMapping } from '@/lib/noteMapping';
+import { loadSavedMapping, saveMapping } from '@/lib/noteMapping';
 import { ChordHysteresisStabilizer, recognizeChord } from '@/lib/chordEngine';
 import { audioSynth } from '@/lib/audioSynth';
 import {
@@ -37,9 +37,15 @@ const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   synthVolume: 0.6,
   synthWaveform: 'sine',
+  showPerfHud: false,
 };
 
 export type TrackingErrorType = 'permission-denied' | 'no-camera' | 'model-load' | 'unknown';
+
+export interface PerfMetrics {
+  fps: number;
+  latencyMs: number;
+}
 
 export function useHandTracking() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -55,6 +61,7 @@ export function useHandTracking() {
   const [activeGestureId, setActiveGestureId] = useState<string | undefined>(undefined);
   const [detectedHands, setDetectedHands] = useState<HandDetectionData[]>([]);
   const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
+  const [perfMetrics, setPerfMetrics] = useState<PerfMetrics>({ fps: 0, latencyMs: 0 });
 
   const [mappingConfig, setMappingConfig] = useState<NoteMappingConfig>(loadSavedMapping());
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -63,6 +70,18 @@ export function useHandTracking() {
   const debouncerRef = useRef<FingerStateDebouncer>(new FingerStateDebouncer());
   const animFrameIdRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
+
+  // Deduplication refs to avoid unnecessary React re-renders during steady or idle frames
+  const prevHandsEmptyRef = useRef<boolean>(true);
+  const prevHandsFingerprintRef = useRef<string>('');
+  const prevNotesKeyRef = useRef<string>('');
+  const prevChordKeyRef = useRef<string>('');
+  const prevGestureIdRef = useRef<string | undefined>(undefined);
+
+  // Perf HUD accumulators (sampled every ~500 ms only when showPerfHud is enabled)
+  const perfWindowStartRef = useRef<number>(0);
+  const perfFrameCountRef = useRef<number>(0);
+  const perfLatencySumRef = useRef<number>(0);
 
   const settingsRef = useRef(settings);
   const mappingConfigRef = useRef(mappingConfig);
@@ -102,9 +121,20 @@ export function useHandTracking() {
       newSettings.instrumentId !== undefined
     ) {
       audioSynth.stopAll();
+      prevNotesKeyRef.current = '';
+      prevChordKeyRef.current = '';
+      prevGestureIdRef.current = undefined;
       setActiveNotes([]);
       setChordResult(recognizeChord([]));
       setActiveGestureId(undefined);
+    }
+    if (newSettings.showPerfHud !== undefined) {
+      perfWindowStartRef.current = 0;
+      perfFrameCountRef.current = 0;
+      perfLatencySumRef.current = 0;
+      if (!newSettings.showPerfHud) {
+        setPerfMetrics({ fps: 0, latencyMs: 0 });
+      }
     }
   }, []);
 
@@ -238,11 +268,19 @@ export function useHandTracking() {
           if (video && video.readyState >= 2) {
             if (video.currentTime !== lastVideoTimeRef.current) {
               lastVideoTimeRef.current = video.currentTime;
+              const frameStart = performance.now();
               const currentSettings = settingsRef.current;
               const currentMapping = mappingConfigRef.current;
 
-              const results = landmarker.detectForVideo(video, performance.now());
-              
+              let results;
+              try {
+                results = landmarker.detectForVideo(video, frameStart);
+              } catch (frameErr) {
+                console.warn('Frame detection error:', frameErr);
+                animFrameIdRef.current = requestAnimationFrame(detectFrame);
+                return;
+              }
+
               const processedHands: HandDetectionData[] = [];
               if (results.landmarks && results.handedness) {
                 for (let i = 0; i < results.landmarks.length; i++) {
@@ -297,15 +335,77 @@ export function useHandTracking() {
                 stabilizerRef.current
               );
 
-              setDetectedHands(processedHands);
-              setActiveNotes(inputResult.activeNotes);
-              setChordResult(inputResult.chordResult);
-              setActiveGestureId(inputResult.activeGestureId);
+              // Avoid idle / redundant React re-renders:
+              // In circular-keyboard mode we need landmark[8] cursor coordinates while hands are tracked;
+              // otherwise only re-render detectedHands when hand presence or finger states change.
+              const isCircularMode = currentSettings.inputMode === 'circular-keyboard';
+              const handsEmpty = processedHands.length === 0;
+              const handsFingerprint = isCircularMode
+                ? processedHands
+                    .map((h) => `${h.hand}:${h.landmarks[8]?.x.toFixed(3) ?? ''},${h.landmarks[8]?.y.toFixed(3) ?? ''}`)
+                    .join('|')
+                : processedHands
+                    .map(
+                      (h) =>
+                        `${h.hand}:${Number(h.fingers.thumb)}${Number(h.fingers.index)}${Number(h.fingers.middle)}${Number(h.fingers.ring)}${Number(h.fingers.pinky)}`
+                    )
+                    .join('|');
+
+              if (!(handsEmpty && prevHandsEmptyRef.current) && handsFingerprint !== prevHandsFingerprintRef.current) {
+                prevHandsEmptyRef.current = handsEmpty;
+                prevHandsFingerprintRef.current = handsFingerprint;
+                setDetectedHands(processedHands);
+              } else if (handsEmpty && !prevHandsEmptyRef.current) {
+                prevHandsEmptyRef.current = true;
+                prevHandsFingerprintRef.current = '';
+                setDetectedHands([]);
+              }
+
+              const notesKey = inputResult.activeNotes
+                .map((n) => `${n.hand}:${n.finger}:${n.note}`)
+                .join(',');
+              if (notesKey !== prevNotesKeyRef.current) {
+                prevNotesKeyRef.current = notesKey;
+                setActiveNotes(inputResult.activeNotes);
+              }
+
+              const cr = inputResult.chordResult;
+              const chordKey = `${cr.type}|${cr.chordName}|${cr.symbol}|${cr.quality}|${cr.notes.join(',')}`;
+              if (chordKey !== prevChordKeyRef.current) {
+                prevChordKeyRef.current = chordKey;
+                setChordResult(cr);
+              }
+
+              if (inputResult.activeGestureId !== prevGestureIdRef.current) {
+                prevGestureIdRef.current = inputResult.activeGestureId;
+                setActiveGestureId(inputResult.activeGestureId);
+              }
 
               // State-Based Audio Management
               if (currentSettings.soundEnabled) {
                 const activeNoteNames = inputResult.activeNotes.map((n) => n.note);
                 audioSynth.updateActiveNotes(activeNoteNames);
+              }
+
+              // Optional Performance HUD measurement (sampled every 500 ms when enabled)
+              if (currentSettings.showPerfHud) {
+                const frameEnd = performance.now();
+                const frameLatency = frameEnd - frameStart;
+                if (perfWindowStartRef.current === 0) {
+                  perfWindowStartRef.current = frameEnd;
+                }
+                perfFrameCountRef.current += 1;
+                perfLatencySumRef.current += frameLatency;
+
+                const elapsed = frameEnd - perfWindowStartRef.current;
+                if (elapsed >= 500) {
+                  const fps = Math.round((perfFrameCountRef.current * 1000) / elapsed);
+                  const avgLatency = Number((perfLatencySumRef.current / perfFrameCountRef.current).toFixed(1));
+                  setPerfMetrics({ fps, latencyMs: avgLatency });
+                  perfWindowStartRef.current = frameEnd;
+                  perfFrameCountRef.current = 0;
+                  perfLatencySumRef.current = 0;
+                }
               }
             }
           }
@@ -370,6 +470,7 @@ export function useHandTracking() {
     availableDevices,
     mappingConfig,
     settings,
+    perfMetrics,
     updateMappingConfig,
     updateSettings,
     refreshDevices,

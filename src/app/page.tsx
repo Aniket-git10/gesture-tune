@@ -13,8 +13,9 @@ import { SitarBackground } from '@/components/SitarBackground';
 import { ViolinBackground } from '@/components/ViolinBackground';
 import { OnboardingOverlay } from '@/components/OnboardingOverlay';
 import { AboutModal } from '@/components/AboutModal';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { getThemeConfig } from '@/lib/theme';
-import { Music2, X, HelpCircle, Info } from 'lucide-react';
+import { Music2, X, HelpCircle, Info, Activity } from 'lucide-react';
 
 const ONBOARDING_KEY = 'chordture_onboarding_dismissed_v1';
 
@@ -32,6 +33,14 @@ function getOnboardingDismissedSnapshot(): boolean {
 }
 
 export default function Home() {
+  return (
+    <ErrorBoundary>
+      <ChordtureStudio />
+    </ErrorBoundary>
+  );
+}
+
+function ChordtureStudio() {
   const {
     videoRef,
     canvasRef,
@@ -46,6 +55,7 @@ export default function Home() {
     availableDevices,
     mappingConfig,
     settings,
+    perfMetrics,
     updateMappingConfig,
     updateSettings,
     retryConnection,
@@ -271,6 +281,8 @@ export default function Home() {
                 instrumentId={settings.instrumentId}
                 inputMode={settings.inputMode}
                 activeNote={activeNotes[0]?.note}
+                showPerfHud={settings.showPerfHud}
+                perfMetrics={perfMetrics}
                 onRetry={retryConnection}
               />
             </div>
@@ -356,9 +368,24 @@ export default function Home() {
             <span>MediaPipe Vision WASM</span>
           </div>
 
-          {/* Landmark info & Credits trigger */}
+          {/* Landmark info, Perf HUD toggle & Credits trigger */}
           <div className="flex items-center gap-3">
             <span>21 Landmarks / hand</span>
+            <span style={{ color: 'var(--separator)' }}>•</span>
+            <button
+              type="button"
+              onClick={() => updateSettings({ showPerfHud: !settings.showPerfHud })}
+              aria-pressed={settings.showPerfHud}
+              aria-label="Toggle Performance HUD"
+              className="inline-flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0 text-[11px] hover:opacity-80"
+              style={{
+                color: settings.showPerfHud ? '#15803d' : 'var(--text-secondary)',
+                fontWeight: settings.showPerfHud ? 600 : 400,
+              }}
+            >
+              <Activity style={{ width: '11px', height: '11px' }} />
+              <span>Perf HUD{settings.showPerfHud ? `: ${perfMetrics.fps} fps` : ''}</span>
+            </button>
             <span style={{ color: 'var(--separator)' }}>•</span>
             <button
               type="button"

@@ -379,6 +379,12 @@ export function SettingsPanel({
                   checked={settings.showLandmarkDots}
                   onChange={(v) => onUpdateSettings({ showLandmarkDots: v })}
                 />
+                <ToggleRow
+                  label="Performance HUD"
+                  sublabel="Show live FPS & tracking latency."
+                  checked={settings.showPerfHud}
+                  onChange={(v) => onUpdateSettings({ showPerfHud: v })}
+                />
               </div>
 
               <SliderRow
