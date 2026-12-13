@@ -1,10 +1,39 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const TITLE = 'Gesture Tune (Chordture) — Play Music with Your Hands';
+const DESCRIPTION =
+  'Real-time, browser-based musical instrument and chord recognizer powered by MediaPipe hand tracking, Web Audio API synthesis, and Three.js.';
+
 export const metadata: Metadata = {
-  title: 'Chordture — Real-Time Hand Gesture Chord Recognizer',
-  description:
-    'Recognize musical chords in real-time from webcam hand gestures using MediaPipe Vision WASM and computer vision music theory logic.',
+  title: TITLE,
+  description: DESCRIPTION,
+  keywords: [
+    'Gesture Tune',
+    'Chordture',
+    'hand tracking',
+    'MediaPipe',
+    'Web Audio API',
+    'chord recognition',
+    'computer vision',
+    'Next.js',
+  ],
+  authors: [{ name: 'Aniket Atole', url: 'https://github.com/Aniket-git10' }],
+  icons: {
+    icon: '/favicon.ico',
+  },
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    type: 'website',
+    siteName: 'Gesture Tune (Chordture)',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary',
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

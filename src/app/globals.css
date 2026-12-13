@@ -25,8 +25,8 @@
   /* Apple San Francisco Typography */
   --text-primary:    #1d1d1f;   /* Titles, active items, bold text */
   --text-secondary:  #515154;   /* Body labels, secondary values */
-  --text-tertiary:   #86868b;   /* Section headers, captions, inactive days */
-  --text-quaternary: #c7c7cc;   /* Disabled states, placeholders */
+  --text-tertiary:   #636366;   /* Section headers, captions, inactive states (AA contrast) */
+  --text-quaternary: #aeaeb2;   /* Disabled states, placeholders */
 
   /* Functional State Colors */
   --apple-green:       #34c759;

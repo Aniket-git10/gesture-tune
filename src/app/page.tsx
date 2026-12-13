@@ -1,24 +1,44 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useHandTracking } from '@/hooks/useHandTracking';
 import { CameraFeed } from '@/components/CameraFeed';
 import { NoteDisplay } from '@/components/NoteDisplay';
 import { MappingLegend } from '@/components/MappingLegend';
+import { GestureCheatSheet } from '@/components/GestureCheatSheet';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { AudioControl } from '@/components/AudioControl';
 import { CircularDialHUD } from '@/components/CircularDialHUD';
 import { SitarBackground } from '@/components/SitarBackground';
 import { ViolinBackground } from '@/components/ViolinBackground';
+import { OnboardingOverlay } from '@/components/OnboardingOverlay';
+import { AboutModal } from '@/components/AboutModal';
 import { getThemeConfig } from '@/lib/theme';
-import { Music2, X } from 'lucide-react';
+import { Music2, X, HelpCircle, Info } from 'lucide-react';
+
+const ONBOARDING_KEY = 'chordture_onboarding_dismissed_v1';
+
+const subscribeStorage = (cb: () => void) => {
+  window.addEventListener('storage', cb);
+  return () => window.removeEventListener('storage', cb);
+};
+
+function getOnboardingDismissedSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export default function Home() {
   const {
     videoRef,
     canvasRef,
     isLoading,
+    loadingStage,
     error,
+    errorType,
     activeNotes,
     chordResult,
     activeGestureId,
@@ -28,11 +48,33 @@ export default function Home() {
     settings,
     updateMappingConfig,
     updateSettings,
-    refreshDevices,
+    retryConnection,
   } = useHandTracking();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [manualOnboardingOpen, setManualOnboardingOpen] = useState(false);
+  const [sessionDismissed, setSessionDismissed] = useState(false);
   const [narrowNoticeDismissed, setNarrowNoticeDismissed] = useState(false);
+
+  // Returns true on SSR so onboarding doesn't flash before hydration; reads localStorage on client
+  const storedDismissed = useSyncExternalStore(
+    subscribeStorage,
+    getOnboardingDismissedSnapshot,
+    () => true
+  );
+
+  const isOnboardingOpen = manualOnboardingOpen || (!storedDismissed && !sessionDismissed);
+
+  const handleDismissOnboarding = () => {
+    setManualOnboardingOpen(false);
+    setSessionDismissed(true);
+    try {
+      window.localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch {
+      // Ignore storage errors in restricted browsing modes
+    }
+  };
 
   const theme = getThemeConfig(settings.instrumentId);
   const isSitar = settings.instrumentId === 'sitar';
@@ -57,7 +99,7 @@ export default function Home() {
         <header
           className="shrink-0 flex items-center justify-between gap-2 flex-wrap px-4 py-2"
           style={{
-            minHeight: '52px',
+            minHeight: '54px',
             borderBottom: '1px solid var(--separator)',
             background: 'var(--window-bg)',
           }}
@@ -95,44 +137,93 @@ export default function Home() {
               />
             </div>
 
-            <div className="hidden sm:block shrink-0" style={{ width: '1px', height: '18px', background: 'var(--separator)' }} />
+            <div className="hidden sm:block shrink-0" style={{ width: '1px', height: '20px', background: 'var(--separator)' }} />
 
-            {/* App Brand & Instrument Badge */}
-            <div className="flex items-center gap-2 min-w-0">
-              <Music2 style={{ width: '16px', height: '16px', color: 'var(--text-primary)', flexShrink: 0 }} />
-              <span
-                style={{
-                  fontSize: '14.5px',
-                  fontWeight: 600,
-                  letterSpacing: '-0.015em',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                Chordture
-              </span>
-              <span
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: 500,
-                  color: 'var(--text-secondary)',
-                  background: 'var(--surface-inset)',
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                }}
-              >
-                {theme.name}
-              </span>
+            {/* App Brand, Tagline & Instrument Badge */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Music2 style={{ width: '16px', height: '16px', color: 'var(--text-primary)', flexShrink: 0 }} aria-hidden="true" />
+              <div className="flex flex-col leading-tight min-w-0">
+                <div className="flex items-center gap-2">
+                  <span
+                    style={{
+                      fontSize: '14.5px',
+                      fontWeight: 650,
+                      letterSpacing: '-0.015em',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    Chordture
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 500,
+                      color: 'var(--text-secondary)',
+                      background: 'var(--surface-inset)',
+                      padding: '1px 7px',
+                      borderRadius: '6px',
+                    }}
+                  >
+                    {theme.name}
+                  </span>
+                </div>
+                <span
+                  className="hidden md:block truncate"
+                  style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}
+                >
+                  Play music with your hands
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Right: Toolbar Controls */}
-          <AudioControl
-            settings={settings}
-            mappingConfig={mappingConfig}
-            onUpdateSettings={updateSettings}
-            onUpdateMapping={updateMappingConfig}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-          />
+          {/* Right: Toolbar Controls + Utility Links */}
+          <div className="flex items-center gap-1.5 flex-wrap max-w-full">
+            <AudioControl
+              settings={settings}
+              mappingConfig={mappingConfig}
+              onUpdateSettings={updateSettings}
+              onUpdateMapping={updateMappingConfig}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+            />
+
+            <a
+              href="https://github.com/Aniket-git10/gesture-tune"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mac-btn"
+              title="View source on GitHub"
+              aria-label="View Gesture Tune on GitHub"
+              style={{ textDecoration: 'none' }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.17c-3.2.7-3.87-1.35-3.87-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.7 5.38-5.27 5.66.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+              <span>GitHub</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setManualOnboardingOpen(true)}
+              className="mac-btn"
+              title="Quick Start Guide"
+              aria-label="Open Quick Start Guide"
+              style={{ padding: '0 9px' }}
+            >
+              <HelpCircle style={{ width: '13px', height: '13px' }} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAboutOpen(true)}
+              className="mac-btn"
+              title="About & Third-Party Credits"
+              aria-label="Open About and Third-Party Credits"
+              style={{ padding: '0 9px' }}
+            >
+              <Info style={{ width: '13px', height: '13px' }} />
+            </button>
+          </div>
         </header>
 
         {/* Friendly stacked-mode notice on narrow screens (< 900px) */}
@@ -171,21 +262,23 @@ export default function Home() {
                 videoRef={videoRef}
                 canvasRef={canvasRef}
                 isLoading={isLoading}
+                loadingStage={loadingStage}
                 error={error}
+                errorType={errorType}
                 mirrorVideo={settings.mirrorVideo}
                 detectedHands={detectedHands}
                 chordResult={chordResult}
                 instrumentId={settings.instrumentId}
                 inputMode={settings.inputMode}
                 activeNote={activeNotes[0]?.note}
-                onRetry={refreshDevices}
+                onRetry={retryConnection}
               />
             </div>
           </div>
 
           {/* Right: Scrollable Studio Inspector Sidebar */}
           <aside
-            className="min-w-0 min-h-0 overflow-y-auto border-t min-[900px]:border-t-0 min-[900px]:border-l p-3.5 sm:p-4 flex flex-col gap-4"
+            className="min-w-0 min-h-0 overflow-y-auto border-t min-[900px]:border-t-0 min-[900px]:border-l p-3.5 sm:p-4 flex flex-col gap-3.5"
             style={{
               borderColor: 'var(--separator)',
               background: 'var(--sidebar-bg)',
@@ -221,6 +314,11 @@ export default function Home() {
                 />
               </>
             )}
+
+            <div className="shrink-0" style={{ height: '1px', background: 'var(--separator-subtle)' }} />
+
+            {/* Collapsible Gesture Cheat Sheet */}
+            <GestureCheatSheet currentMode={settings.inputMode} />
           </aside>
         </main>
 
@@ -258,9 +356,18 @@ export default function Home() {
             <span>MediaPipe Vision WASM</span>
           </div>
 
-          {/* Landmark info */}
+          {/* Landmark info & Credits trigger */}
           <div className="flex items-center gap-3">
             <span>21 Landmarks / hand</span>
+            <span style={{ color: 'var(--separator)' }}>•</span>
+            <button
+              type="button"
+              onClick={() => setIsAboutOpen(true)}
+              className="underline hover:opacity-80 cursor-pointer bg-transparent border-0 p-0 text-[11px]"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Credits &amp; Licenses
+            </button>
           </div>
         </footer>
       </div>
@@ -274,6 +381,18 @@ export default function Home() {
         availableDevices={availableDevices}
         onUpdateMapping={updateMappingConfig}
         onUpdateSettings={updateSettings}
+      />
+
+      {/* First-Run Onboarding Modal */}
+      <OnboardingOverlay
+        isOpen={isOnboardingOpen}
+        onDismiss={handleDismissOnboarding}
+      />
+
+      {/* About & Credits Modal */}
+      <AboutModal
+        isOpen={isAboutOpen}
+        onClose={() => setIsAboutOpen(false)}
       />
     </div>
   );

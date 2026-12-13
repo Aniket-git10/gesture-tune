@@ -1,16 +1,19 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Camera, AlertTriangle, RefreshCw, Hand as HandIcon } from 'lucide-react';
+import { Camera, AlertTriangle, RefreshCw, Hand as HandIcon, ShieldAlert, VideoOff, WifiOff } from 'lucide-react';
 import { HandDetectionData, ChordResult } from '@/types';
 import { CircularDialOverlay } from '@/components/CircularDialOverlay';
 import { getThemeConfig } from '@/lib/theme';
+import type { TrackingErrorType } from '@/hooks/useHandTracking';
 
 interface CameraFeedProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   isLoading: boolean;
+  loadingStage?: string;
   error: string | null;
+  errorType?: TrackingErrorType | null;
   mirrorVideo: boolean;
   detectedHands: HandDetectionData[];
   chordResult?: ChordResult;
@@ -24,7 +27,9 @@ export function CameraFeed({
   videoRef,
   canvasRef,
   isLoading,
+  loadingStage,
   error,
+  errorType,
   mirrorVideo,
   detectedHands,
   chordResult,
@@ -157,6 +162,8 @@ export function CameraFeed({
       {/* Loading state */}
       {isLoading && (
         <div
+          role="status"
+          aria-live="polite"
           style={{
             position: 'absolute',
             inset: 0,
@@ -167,17 +174,19 @@ export function CameraFeed({
             background: 'rgba(14, 14, 17, 0.94)',
             zIndex: 20,
             gap: '12px',
+            padding: '20px',
+            textAlign: 'center',
           }}
         >
-          <div style={{ position: 'relative', width: '38px', height: '38px' }}>
+          <div style={{ position: 'relative', width: '42px', height: '42px' }}>
             <div
               className="animate-spin-slow"
               style={{
                 position: 'absolute',
                 inset: 0,
                 borderRadius: '50%',
-                border: '2px solid rgba(255,255,255,0.12)',
-                borderTopColor: 'rgba(255,255,255,0.7)',
+                border: '2px solid rgba(255,255,255,0.14)',
+                borderTopColor: 'var(--apple-green)',
               }}
             />
             <Camera
@@ -186,14 +195,17 @@ export function CameraFeed({
                 top: '50%',
                 left: '50%',
                 transform: 'translate(-50%,-50%)',
-                width: '15px',
-                height: '15px',
-                color: 'rgba(255,255,255,0.5)',
+                width: '16px',
+                height: '16px',
+                color: 'rgba(255,255,255,0.7)',
               }}
             />
           </div>
-          <span style={{ fontSize: '12.5px', color: 'rgba(255,255,255,0.6)', letterSpacing: '0.01em' }}>
-            Connecting camera & MediaPipe tracker…
+          <span style={{ fontSize: '13px', fontWeight: 500, color: 'rgba(255,255,255,0.9)', letterSpacing: '0.01em' }}>
+            {loadingStage || 'Connecting camera & MediaPipe tracker…'}
+          </span>
+          <span style={{ fontSize: '11.5px', color: 'rgba(255,255,255,0.55)', maxWidth: '300px' }}>
+            All video processing and hand landmark detection run locally in your browser.
           </span>
         </div>
       )}
@@ -201,6 +213,7 @@ export function CameraFeed({
       {/* Error state */}
       {error && (
         <div
+          role="alert"
           style={{
             position: 'absolute',
             inset: 0,
@@ -212,24 +225,61 @@ export function CameraFeed({
             background: 'rgba(14, 14, 17, 0.96)',
             zIndex: 20,
             textAlign: 'center',
-            gap: '12px',
+            gap: '10px',
           }}
         >
-          <AlertTriangle style={{ width: '22px', height: '22px', color: 'var(--apple-amber)' }} />
-          <span style={{ fontSize: '14px', fontWeight: 600, color: 'rgba(255,255,255,0.92)' }}>
-            Camera Inaccessible
+          {errorType === 'permission-denied' ? (
+            <ShieldAlert style={{ width: '24px', height: '24px', color: 'var(--apple-amber)' }} />
+          ) : errorType === 'no-camera' ? (
+            <VideoOff style={{ width: '24px', height: '24px', color: 'var(--apple-amber)' }} />
+          ) : errorType === 'model-load' ? (
+            <WifiOff style={{ width: '24px', height: '24px', color: 'var(--apple-red)' }} />
+          ) : (
+            <AlertTriangle style={{ width: '24px', height: '24px', color: 'var(--apple-amber)' }} />
+          )}
+
+          <span style={{ fontSize: '14.5px', fontWeight: 600, color: 'rgba(255,255,255,0.95)' }}>
+            {errorType === 'permission-denied'
+              ? 'Camera Permission Denied'
+              : errorType === 'no-camera'
+                ? 'No Camera Found'
+                : errorType === 'model-load'
+                  ? 'Hand Tracking Model Unavailable'
+                  : 'Camera Inaccessible'}
           </span>
-          <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', maxWidth: '320px', margin: 0, lineHeight: 1.5 }}>
+
+          <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.72)', maxWidth: '360px', margin: 0, lineHeight: 1.5 }}>
             {error}
           </p>
+
+          {errorType === 'permission-denied' && (
+            <div
+              style={{
+                fontSize: '11.5px',
+                color: 'rgba(255,255,255,0.65)',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '10px',
+                padding: '8px 12px',
+                maxWidth: '360px',
+                textAlign: 'left',
+                lineHeight: 1.45,
+              }}
+            >
+              <strong style={{ color: 'rgba(255,255,255,0.9)' }}>How to fix:</strong> Click the lock or camera icon in your browser&apos;s address bar, set <em>Camera</em> to <em>Allow</em>, then click Retry below.
+            </div>
+          )}
+
           {onRetry && (
             <button
+              type="button"
               onClick={onRetry}
               className="mac-btn"
+              aria-label="Retry camera and model connection"
               style={{
                 marginTop: '4px',
-                background: 'rgba(255,255,255,0.12)',
-                border: '1px solid rgba(255,255,255,0.18)',
+                background: 'rgba(255,255,255,0.14)',
+                border: '1px solid rgba(255,255,255,0.22)',
                 color: '#ffffff',
               }}
             >
@@ -327,6 +377,39 @@ export function CameraFeed({
               );
             })}
           </div>
+
+          {/* Bottom center: No hand detected hint */}
+          {detectedHands.length === 0 && inputMode !== 'circular-keyboard' && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '18px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                pointerEvents: 'none',
+                zIndex: 20,
+                maxWidth: 'calc(100% - 24px)',
+              }}
+            >
+              <div
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  background: 'rgba(0, 0, 0, 0.62)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  color: 'rgba(255, 255, 255, 0.88)',
+                  fontSize: '11.5px',
+                  fontWeight: 500,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                No hand detected — hold your hand in front of the camera in good lighting
+              </div>
+            </div>
+          )}
 
           {/* Bottom center: Active sounding chord overlay */}
           {chordResult && chordResult.type !== 'none' && (

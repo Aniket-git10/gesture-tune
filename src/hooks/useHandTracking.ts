@@ -39,12 +39,17 @@ const DEFAULT_SETTINGS: AppSettings = {
   synthWaveform: 'sine',
 };
 
+export type TrackingErrorType = 'permission-denied' | 'no-camera' | 'model-load' | 'unknown';
+
 export function useHandTracking() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadingStage, setLoadingStage] = useState<string>('Initializing MediaPipe Vision WASM…');
   const [error, setError] = useState<string | null>(null);
+  const [errorType, setErrorType] = useState<TrackingErrorType | null>(null);
+  const [retryCount, setRetryCount] = useState<number>(0);
   const [activeNotes, setActiveNotes] = useState<ActiveNoteInfo[]>([]);
   const [chordResult, setChordResult] = useState<ChordResult>(recognizeChord([]));
   const [activeGestureId, setActiveGestureId] = useState<string | undefined>(undefined);
@@ -115,6 +120,10 @@ export function useHandTracking() {
     }
   }, []);
 
+  const retryConnection = useCallback(() => {
+    setRetryCount((c) => c + 1);
+  }, []);
+
   // Native Canvas Skeleton Rendering
   const drawSkeleton = useCallback(
     (ctx: CanvasRenderingContext2D, width: number, height: number, hands: HandDetectionData[]) => {
@@ -173,11 +182,34 @@ export function useHandTracking() {
       try {
         setIsLoading(true);
         setError(null);
+        setErrorType(null);
+        setLoadingStage('Loading MediaPipe HandLandmarker model…');
         await refreshDevices();
 
-        const landmarker = await getHandLandmarker();
+        let landmarker;
+        try {
+          landmarker = await getHandLandmarker();
+        } catch (modelErr) {
+          if (!isSubscribed) return;
+          setIsLoading(false);
+          setErrorType('model-load');
+          setError(
+            modelErr instanceof Error
+              ? modelErr.message
+              : 'Failed to load MediaPipe hand tracking model. Check your internet connection and retry.'
+          );
+          return;
+        }
         if (!isSubscribed) return;
 
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+          setIsLoading(false);
+          setErrorType('no-camera');
+          setError('Camera API is unavailable in this browser or requires a secure (HTTPS / localhost) context.');
+          return;
+        }
+
+        setLoadingStage('Requesting camera access…');
         const constraints: MediaStreamConstraints = {
           video: settingsRef.current.cameraDeviceId
             ? { deviceId: { exact: settingsRef.current.cameraDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -195,6 +227,7 @@ export function useHandTracking() {
           await videoRef.current.play();
         }
 
+        await refreshDevices();
         setIsLoading(false);
 
         // Frame Detection Loop
@@ -288,10 +321,17 @@ export function useHandTracking() {
 
         const errorObj = err as { name?: string; message?: string };
         if (errorObj.name === 'NotAllowedError' || errorObj.name === 'PermissionDeniedError') {
+          setErrorType('permission-denied');
           setError('Camera access permission was denied. Please allow camera access in your browser to use gesture tracking.');
-        } else if (errorObj.name === 'NotFoundError' || errorObj.name === 'DevicesNotFoundError') {
-          setError('No camera device was found on your system. Please connect a webcam.');
+        } else if (
+          errorObj.name === 'NotFoundError' ||
+          errorObj.name === 'DevicesNotFoundError' ||
+          errorObj.name === 'OverconstrainedError'
+        ) {
+          setErrorType('no-camera');
+          setError('No camera device was found on your system. Please connect a webcam and try again.');
         } else {
+          setErrorType('unknown');
           setError(errorObj.message || 'Failed to access camera stream or initialize gesture tracking.');
         }
       }
@@ -311,6 +351,7 @@ export function useHandTracking() {
     };
   }, [
     settings.cameraDeviceId,
+    retryCount,
     drawSkeleton,
     refreshDevices,
   ]);
@@ -319,7 +360,9 @@ export function useHandTracking() {
     videoRef,
     canvasRef,
     isLoading,
+    loadingStage,
     error,
+    errorType,
     activeNotes,
     chordResult,
     activeGestureId,
@@ -330,5 +373,6 @@ export function useHandTracking() {
     updateMappingConfig,
     updateSettings,
     refreshDevices,
+    retryConnection,
   };
 }
