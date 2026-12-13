@@ -250,13 +250,28 @@ gesture-tune/
 
 ## Demo & Screenshots
 
-Place captured media in [`docs/`](docs/README.md) using the filenames below:
+### Live App UI (Captured at 1440×900)
+
+| Main Studio View (Idle) | First-Run Onboarding |
+| --- | --- |
+| ![Main Studio View (Idle)](docs/screenshots/main-studio-idle.png) | ![Onboarding Overlay](docs/screenshots/onboarding-overlay.png) |
+
+| Gesture Cheat Sheet | Settings Modal |
+| --- | --- |
+| ![Gesture Cheat Sheet](docs/screenshots/gesture-cheat-sheet.png) | ![Settings Modal](docs/screenshots/settings-modal.png) |
+
+| About & Third-Party Credits |
+| --- |
+| ![About and Credits Modal](docs/screenshots/about-credits-modal.png) |
+
+### Live Hand-Tracking Captures (Webcam Required)
+
+Place live webcam captures in [`docs/`](docs/README.md) using the filenames below:
 
 - **Demo Recording**: `[ADD DEMO GIF: docs/demo.gif]`
-- **Finger-to-Note Mapping**: `[ADD SCREENSHOT: docs/screenshots/finger-mapping.png]`
+- **Finger-to-Note Mapping (Active Hands)**: `[ADD SCREENSHOT: docs/screenshots/finger-mapping.png]`
 - **Gesture Mode (9 Chords + Capo)**: `[ADD SCREENSHOT: docs/screenshots/gesture-mode.png]`
 - **Circular Note Dial**: `[ADD SCREENSHOT: docs/screenshots/circular-dial.png]`
-- **Settings Modal**: `[ADD SCREENSHOT: docs/screenshots/settings-modal.png]`
 
 ---
 
