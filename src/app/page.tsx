@@ -11,7 +11,7 @@ import { CircularDialHUD } from '@/components/CircularDialHUD';
 import { SitarBackground } from '@/components/SitarBackground';
 import { ViolinBackground } from '@/components/ViolinBackground';
 import { getThemeConfig } from '@/lib/theme';
-import { Music2 } from 'lucide-react';
+import { Music2, X } from 'lucide-react';
 
 export default function Home() {
   const {
@@ -32,6 +32,8 @@ export default function Home() {
   } = useHandTracking();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [narrowNoticeDismissed, setNarrowNoticeDismissed] = useState(false);
+
   const theme = getThemeConfig(settings.instrumentId);
   const isSitar = settings.instrumentId === 'sitar';
   const isViolin = settings.instrumentId === 'violin';
@@ -39,7 +41,7 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-3 sm:p-5 lg:p-7"
+      className="h-dvh w-full overflow-hidden flex items-center justify-center p-2 sm:p-3 lg:p-4"
       style={{
         background: 'var(--app-backdrop)',
         color: 'var(--text-primary)',
@@ -49,27 +51,21 @@ export default function Home() {
       <SitarBackground active={isSitar} activeNotesCount={activeNotes.length} />
       <ViolinBackground active={isViolin} />
 
-      {/* ── Native macOS Creative Studio Window Shell (Inspired by Ref Image 2) ── */}
-      <div className="macos-window w-full max-w-[1600px] flex flex-col">
-
-        {/* ── 1. macOS Window Header & Toolbar (56px) ── */}
+      {/* ── Native macOS Creative Studio Window Shell ── */}
+      <div className="macos-window w-full max-w-[1600px] h-full min-h-0 flex flex-col relative z-10">
+        {/* ── 1. Flexible Header & Toolbar ── */}
         <header
+          className="shrink-0 flex items-center justify-between gap-2 flex-wrap px-4 py-2"
           style={{
-            height: '56px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 20px',
+            minHeight: '52px',
             borderBottom: '1px solid var(--separator)',
             background: 'var(--window-bg)',
-            gap: '16px',
-            flexWrap: 'wrap',
           }}
         >
           {/* Left: Window Chrome & App Identity */}
-          <div className="flex items-center gap-4 select-none">
+          <div className="flex items-center gap-3 select-none min-w-0">
             {/* macOS Traffic Lights */}
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2 shrink-0" aria-hidden="true">
               <span
                 style={{
                   width: '12px',
@@ -99,11 +95,11 @@ export default function Home() {
               />
             </div>
 
-            <div style={{ width: '1px', height: '18px', background: 'var(--separator)' }} />
+            <div className="hidden sm:block shrink-0" style={{ width: '1px', height: '18px', background: 'var(--separator)' }} />
 
             {/* App Brand & Instrument Badge */}
-            <div className="flex items-center gap-2.5">
-              <Music2 style={{ width: '16px', height: '16px', color: 'var(--text-primary)' }} />
+            <div className="flex items-center gap-2 min-w-0">
+              <Music2 style={{ width: '16px', height: '16px', color: 'var(--text-primary)', flexShrink: 0 }} />
               <span
                 style={{
                   fontSize: '14.5px',
@@ -139,28 +135,38 @@ export default function Home() {
           />
         </header>
 
-        {/* ── 2. MAIN APPLICATION WORKSPACE (Camera ~75% + Inspector ~25%) ── */}
-        <main
-          className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_350px]"
-          style={{ minHeight: '580px' }}
-        >
-          {/* Left: Studio Camera Workspace Canvas */}
+        {/* Friendly stacked-mode notice on narrow screens (< 900px) */}
+        {!narrowNoticeDismissed && (
           <div
+            className="min-[900px]:hidden shrink-0 flex items-center justify-between gap-2 px-4 py-1.5 text-[11.5px]"
             style={{
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              background: '#f8f8fa',
+              background: 'var(--apple-amber-bg)',
+              color: 'var(--text-primary)',
+              borderBottom: '1px solid var(--separator-subtle)',
             }}
           >
-            <div
-              className="w-full aspect-[4/3] sm:aspect-video"
-              style={{
-                maxHeight: 'calc(100vh - 240px)',
-                minHeight: '360px',
-              }}
+            <span>
+              Compact stacked view active — for side-by-side studio layout, use a window at least 900px wide.
+            </span>
+            <button
+              type="button"
+              onClick={() => setNarrowNoticeDismissed(true)}
+              aria-label="Dismiss compact layout notice"
+              className="p-0.5 rounded hover:bg-black/5 shrink-0"
             >
+              <X style={{ width: '13px', height: '13px' }} />
+            </button>
+          </div>
+        )}
+
+        {/* ── 2. MAIN APPLICATION WORKSPACE ── */}
+        <main className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[minmax(180px,46%)_minmax(0,1fr)] min-[900px]:grid-rows-1 min-[900px]:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_350px] overflow-hidden">
+          {/* Left: Studio Camera Workspace Canvas */}
+          <div
+            className="min-w-0 min-h-0 p-2.5 sm:p-4 flex items-center justify-center overflow-hidden"
+            style={{ background: '#f8f8fa' }}
+          >
+            <div className="w-full h-full min-h-0 flex items-center justify-center">
               <CameraFeed
                 videoRef={videoRef}
                 canvasRef={canvasRef}
@@ -177,16 +183,12 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right: Integrated Studio Inspector Sidebar (Inspired by Ref Image 2) */}
+          {/* Right: Scrollable Studio Inspector Sidebar */}
           <aside
+            className="min-w-0 min-h-0 overflow-y-auto border-t min-[900px]:border-t-0 min-[900px]:border-l p-3.5 sm:p-4 flex flex-col gap-4"
             style={{
-              width: '100%',
-              padding: '22px 20px',
-              borderLeft: '1px solid var(--separator)',
+              borderColor: 'var(--separator)',
               background: 'var(--sidebar-bg)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '22px',
             }}
           >
             {/* Active Notes */}
@@ -195,7 +197,7 @@ export default function Home() {
               instrumentId={settings.instrumentId}
             />
 
-            <div style={{ height: '1px', background: 'var(--separator-subtle)' }} />
+            <div className="shrink-0" style={{ height: '1px', background: 'var(--separator-subtle)' }} />
 
             {/* Finger Mapping / Chords / Dial Guide */}
             <MappingLegend
@@ -210,7 +212,7 @@ export default function Home() {
             {/* Circular Dial HUD in sidebar if in circular-keyboard mode */}
             {isCircular && (
               <>
-                <div style={{ height: '1px', background: 'var(--separator-subtle)' }} />
+                <div className="shrink-0" style={{ height: '1px', background: 'var(--separator-subtle)' }} />
                 <CircularDialHUD
                   activeNote={activeNotes[0]?.note}
                   detectedHands={detectedHands}
@@ -222,16 +224,13 @@ export default function Home() {
           </aside>
         </main>
 
-        {/* ── 3. Integrated macOS Status Bar (34px) ── */}
+        {/* ── 3. Integrated Status Bar ── */}
         <footer
+          className="shrink-0 flex items-center justify-between gap-2 flex-wrap px-4 py-1.5"
           style={{
-            height: '34px',
-            padding: '0 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            minHeight: '34px',
             fontSize: '11px',
-            color: 'var(--text-tertiary)',
+            color: 'var(--text-secondary)',
             borderTop: '1px solid var(--separator)',
             background: 'var(--window-bg)',
           }}
@@ -259,11 +258,9 @@ export default function Home() {
             <span>MediaPipe Vision WASM</span>
           </div>
 
-          {/* Performance & input metrics */}
+          {/* Landmark info */}
           <div className="flex items-center gap-3">
             <span>21 Landmarks / hand</span>
-            <span style={{ color: 'var(--separator)' }}>•</span>
-            <span>~60 fps</span>
           </div>
         </footer>
       </div>

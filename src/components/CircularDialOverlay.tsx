@@ -26,8 +26,8 @@ export function CircularDialOverlay({
   const cursorY     = indexTip ? indexTip.y * 100 : null;
 
   return (
-    <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
-      <div className="relative w-80 h-80 sm:w-96 sm:h-96 flex items-center justify-center">
+    <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-20 p-3">
+      <div className="relative w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 max-h-[82%] max-w-[82%] aspect-square flex items-center justify-center">
 
         {/* Outer ring — minimal */}
         <div

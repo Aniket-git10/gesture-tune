@@ -39,7 +39,7 @@ export function AudioControl({
   };
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-center gap-1.5 flex-wrap max-w-full">
       {/* Input Mode Selector */}
       <InputModeSelector
         currentMode={settings.inputMode}
@@ -50,8 +50,9 @@ export function AudioControl({
       <select
         value={settings.instrumentId || 'piano'}
         onChange={(e) => onUpdateSettings({ instrumentId: e.target.value })}
-        className="mac-select"
+        className="mac-select max-w-[168px]"
         title="Select Instrument"
+        aria-label="Select Instrument"
       >
         {INSTRUMENTS.map((inst) => (
           <option key={inst.id} value={inst.id}>
@@ -64,8 +65,9 @@ export function AudioControl({
       {settings.inputMode === 'finger-mapping' && (
         <select
           onChange={(e) => handlePresetSelect(Number(e.target.value))}
-          className="mac-select"
+          className="mac-select max-w-[195px]"
           title="Tuning Scale Preset"
+          aria-label="Tuning Scale Preset"
           defaultValue={0}
         >
           {PRESET_MAPPINGS.map((p, idx) => (
@@ -81,8 +83,9 @@ export function AudioControl({
         <select
           value={settings.capoFret || 0}
           onChange={(e) => onUpdateSettings({ capoFret: Number(e.target.value) })}
-          className="mac-select"
+          className="mac-select max-w-[140px]"
           title="Guitar Capo Fret Transposition"
+          aria-label="Guitar Capo Fret Transposition"
         >
           <option value={0}>Capo: None</option>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((fret) => (
@@ -95,9 +98,12 @@ export function AudioControl({
 
       {/* Swap Hands */}
       <button
+        type="button"
         onClick={() => onUpdateSettings({ swapHandedness: !settings.swapHandedness })}
         className={`mac-btn ${settings.swapHandedness ? 'active' : ''}`}
         title="Swap Left and Right Hand Assignments"
+        aria-label="Swap Left and Right Hand Assignments"
+        aria-pressed={settings.swapHandedness}
       >
         <ArrowLeftRight style={{ width: '13px', height: '13px' }} />
         <span>{settings.swapHandedness ? 'Inverted' : 'Swap'}</span>
@@ -105,9 +111,12 @@ export function AudioControl({
 
       {/* Sound Toggle */}
       <button
+        type="button"
         onClick={handleToggleSound}
         className={`mac-btn ${settings.soundEnabled ? 'active' : ''}`}
         title="Toggle Audio Engine"
+        aria-label={settings.soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
+        aria-pressed={settings.soundEnabled}
       >
         {settings.soundEnabled ? (
           <>
@@ -124,9 +133,11 @@ export function AudioControl({
 
       {/* Settings */}
       <button
+        type="button"
         onClick={onOpenSettings}
         className="mac-btn"
         title="Open Audio & Camera Settings"
+        aria-label="Open Settings"
       >
         <Sliders style={{ width: '13px', height: '13px' }} />
         <span>Settings</span>

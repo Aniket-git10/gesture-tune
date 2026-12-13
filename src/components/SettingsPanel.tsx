@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, RefreshCw, Camera, Sliders, Volume2 } from 'lucide-react';
 import { NoteMappingConfig, AppSettings, Finger } from '@/types';
 import { DEFAULT_NOTE_MAPPING } from '@/lib/noteMapping';
@@ -64,7 +64,7 @@ function ToggleRow({
       <div>
         <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>{label}</div>
         {sublabel && (
-          <div style={{ fontSize: '11.5px', color: 'var(--text-tertiary)', marginTop: '2px' }}>{sublabel}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>{sublabel}</div>
         )}
       </div>
       <input
@@ -118,10 +118,11 @@ function SliderRow({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
         style={{ width: '100%', accentColor: 'var(--apple-green)', cursor: 'pointer' }}
       />
       {hint && (
-        <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', lineHeight: 1.4 }}>{hint}</span>
+        <span style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{hint}</span>
       )}
     </div>
   );
@@ -138,6 +139,18 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const [activeTab, setActiveTab] = useState<Tab>('mapping');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleNoteChange = (hand: 'Left' | 'Right', finger: Finger, newNote: string) => {
@@ -149,6 +162,10 @@ export function SettingsPanel({
 
   return (
     <div
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -156,16 +173,19 @@ export function SettingsPanel({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '20px',
+        padding: '16px',
         background: 'rgba(0, 0, 0, 0.32)',
         backdropFilter: 'blur(10px)',
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-modal-title"
         style={{
           width: '100%',
           maxWidth: '560px',
-          maxHeight: '86vh',
+          maxHeight: 'min(88dvh, 720px)',
           display: 'flex',
           flexDirection: 'column',
           background: '#ffffff',
@@ -185,14 +205,19 @@ export function SettingsPanel({
             borderBottom: '1px solid var(--separator-subtle)',
           }}
         >
-          <span style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+          <span
+            id="settings-modal-title"
+            style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}
+          >
             Settings
           </span>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close Settings"
             style={{
-              width: '24px',
-              height: '24px',
+              width: '28px',
+              height: '28px',
               borderRadius: '50%',
               background: 'var(--surface-inset)',
               border: 'none',
@@ -205,7 +230,7 @@ export function SettingsPanel({
             }}
             title="Close Settings"
           >
-            <X style={{ width: '13px', height: '13px' }} />
+            <X style={{ width: '14px', height: '14px' }} />
           </button>
         </div>
 
