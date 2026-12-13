@@ -4,6 +4,8 @@ let handLandmarkerInstance: HandLandmarker | null = null;
 let isLoading = false;
 let initPromise: Promise<HandLandmarker> | null = null;
 
+const MEDIAPIPE_VISION_VERSION = '0.10.35';
+
 export async function getHandLandmarker(): Promise<HandLandmarker> {
   if (handLandmarkerInstance) {
     return handLandmarkerInstance;
@@ -17,7 +19,7 @@ export async function getHandLandmarker(): Promise<HandLandmarker> {
     isLoading = true;
     try {
       const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+        `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VISION_VERSION}/wasm`
       );
 
       const modelUrl =

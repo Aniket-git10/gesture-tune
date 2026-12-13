@@ -93,4 +93,5 @@ export interface AppSettings {
   soundEnabled: boolean;
   synthVolume: number;
   synthWaveform: OscillatorType;
+  showPerfHud: boolean;
 }

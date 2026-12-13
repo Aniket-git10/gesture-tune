@@ -106,11 +106,16 @@ class MultiInstrumentAudioEngine {
     if (!this.ctx) return;
     if (this.ctx.state === 'suspended') {
       const unlock = () => {
-        this.ctx?.resume().then(() => {
-          window.removeEventListener('pointerdown', unlock);
-          window.removeEventListener('keydown', unlock);
-          window.removeEventListener('touchstart', unlock);
-        });
+        this.ctx
+          ?.resume()
+          .then(() => {
+            window.removeEventListener('pointerdown', unlock);
+            window.removeEventListener('keydown', unlock);
+            window.removeEventListener('touchstart', unlock);
+          })
+          .catch(() => {
+            // AudioContext resume may be blocked until user gesture
+          });
       };
       if (typeof window !== 'undefined') {
         window.addEventListener('pointerdown', unlock, { once: true });
@@ -153,8 +158,8 @@ class MultiInstrumentAudioEngine {
           const audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
           const midiNum = noteToMidiNumber(noteStr);
           sampleMap.set(midiNum, audioBuffer);
-        } catch (e) {
-          // Ignore individual note fetch failure
+        } catch {
+          // Ignore individual note fetch/decode failure; physical-modeling fallback handles playback
         }
       });
 
@@ -176,7 +181,7 @@ class MultiInstrumentAudioEngine {
       this.init();
     }
     if (this.ctx && this.ctx.state === 'suspended' && enabled) {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     if (!enabled) {
       this.stopAll();
@@ -207,7 +212,7 @@ class MultiInstrumentAudioEngine {
     }
 
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
 
     const currentNotesSet = new Set(activeNoteNames);
