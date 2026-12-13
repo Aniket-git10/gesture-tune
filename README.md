@@ -2,8 +2,11 @@
 
 Real-time, browser-based musical instrument and chord recognizer powered by webcam hand tracking, computer vision geometry, and Web Audio synthesis.
 
-> **Note:** The repository is named `gesture-tune`, while the in-app studio interface is branded **Chordture**. All video processing, landmark inference, chord recognition, and audio synthesis run **100% client-side in your browser**.
+**Live Demo:** [ADD VERCEL URL]
 
+> **Note:** The repository is named `gesture-tune`, while the in-app studio interface is branded **Chordture** (*"Play music with your hands"*). All video processing, landmark inference, chord recognition, and audio synthesis run **100% client-side in your browser**.
+
+[![CI](https://github.com/Aniket-git10/gesture-tune/actions/workflows/ci.yml/badge.svg)](https://github.com/Aniket-git10/gesture-tune/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16.2.11-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2.4-61DAFB?logo=react&logoColor=black)
@@ -15,7 +18,7 @@ Real-time, browser-based musical instrument and chord recognizer powered by webc
 
 ## Features
 
-- **Real-Time Two-Hand Tracking**: Tracks up to 2 hands (21 3D landmarks per hand) in the browser using MediaPipe `HandLandmarker` with an optional skeleton and fingertip canvas overlay.
+- **Real-Time Two-Hand Tracking**: Tracks up to 2 hands (21 3D landmarks per hand) in the browser using MediaPipe `HandLandmarker` (pinned WASM `0.10.35`, GPU delegate with CPU fallback) and an optional skeleton and fingertip canvas overlay.
 - **3 Implemented Input Modes**:
   1. **Finger-to-Note Mapping (Default)**: Maps each of the 10 fingers across Left and Right hands to individual musical pitches, includes 4 built-in scale/song presets persisted in `localStorage`, and derives live notes, intervals, and chords.
   2. **Gesture Mode (9 Open Guitar Chords)**: Matches single-hand 5-finger extension patterns to 9 open guitar chord voicings (`C`, `G`, `D`, `A`, `E`, `Am`, `Em`, `Dm`, `F`) with optional **Capo Fret transposition (Frets 1–12)**.
@@ -28,7 +31,8 @@ Real-time, browser-based musical instrument and chord recognizer powered by webc
   - Orchestral Violin (`violin`)
   - Cyber Lead Synth (`synth`)
 - **Polyphonic Web Audio Engine**: Uses `DynamicsCompressorNode` limiting, nearest-neighbor pitch interpolation over FluidR3_GM soundfont samples, anti-click attack/release envelopes (5 ms attack / 350 ms release), and a multi-harmonic oscillator fallback.
-- **Studio Controls & Settings**: Live camera device selection, video mirroring, left/right handedness swap, configurable chord hysteresis (`100–400 ms`), master volume, and per-finger note customization.
+- **Studio UX & Accessibility**: Viewport-contained (`100dvh`) studio layout with compact `< 900px` stacked mode, viewport-clamped keyboard-navigable dropdowns, dismissible 3-step first-run onboarding (`localStorage`), collapsible **Gesture Cheat Sheet**, About & Third-Party Credits modal, clear camera/model error & no-hand-detected hints, and an optional toggleable **Performance HUD** (live FPS & tracking-loop latency via `performance.now()`, off by default).
+- **Reliability & Testing**: React `ErrorBoundary`, guarded MediaPipe/soundfont failure fallbacks, and Vitest unit tests (`chordEngine.ts`, `noteMapping.ts`, `fingerExtension.ts`) verified via GitHub Actions CI.
 
 ---
 
@@ -37,10 +41,11 @@ Real-time, browser-based musical instrument and chord recognizer powered by webc
 | Layer | Technology |
 | --- | --- |
 | Framework | Next.js `16.2.11` (App Router), React `19.2.4`, TypeScript `^5` |
-| Computer Vision | `@mediapipe/tasks-vision` `^0.10.35` (`HandLandmarker` WASM, GPU delegate with CPU fallback) |
+| Computer Vision | `@mediapipe/tasks-vision` `^0.10.35` (`HandLandmarker` WASM `0.10.35`, GPU delegate with CPU fallback) |
 | Audio Engine | Browser Web Audio API (`AudioContext`, `AudioBufferSourceNode`, `DynamicsCompressorNode`, oscillator fallback) |
 | 3D & Visualization | Three.js `^0.185.1` (`GLTFLoader`), HTML5 Canvas (hand skeleton & oscilloscope waveform) |
 | Styling & UI | Tailwind CSS `^4`, Framer Motion `^12.42.2`, Lucide React `^1.26.0` |
+| Testing & CI | Vitest `^3`, ESLint `^9`, GitHub Actions (`.github/workflows/ci.yml`) |
 
 ---
 
@@ -122,6 +127,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser and allow we
 | `npm run build` | Builds the production bundle and runs TypeScript checks (`next build`) |
 | `npm run start` | Serves the production build (`next start`) |
 | `npm run lint` | Runs ESLint across the project (`eslint`) |
+| `npm test` | Runs Vitest unit tests (`vitest run`) |
 
 ---
 
@@ -152,7 +158,7 @@ Point your index finger (`landmark[8]`) into any of the 12 outer 30° sectors ar
 
 ## Measured Metrics
 
-> Benchmark placeholders — to be populated after controlled local testing on target hardware:
+> Benchmark placeholders — toggle the optional **Perf HUD** in the footer or Settings to measure live FPS and tracking-loop latency on your hardware:
 
 - **End-to-End Audio Latency**: `[ADD METRIC]`
 - **Hand Tracking Throughput (FPS)**: `[ADD METRIC]`
@@ -164,6 +170,9 @@ Point your index finger (`landmark[8]`) into any of the 12 outer 30° sectors ar
 
 ```text
 gesture-tune/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                             # GitHub Actions CI (lint, test, build)
 ├── docs/
 │   ├── README.md                              # Media capture guide
 │   └── screenshots/                           # Screenshot placeholders
@@ -175,16 +184,20 @@ gesture-tune/
 ├── src/
 │   ├── app/
 │   │   ├── globals.css                        # Studio theme & control styles
-│   │   ├── layout.tsx                         # App metadata & font links
+│   │   ├── layout.tsx                         # SEO, favicon & Open Graph metadata
 │   │   └── page.tsx                           # Main Chordture studio shell
 │   ├── components/
+│   │   ├── AboutModal.tsx                     # Author & third-party credits modal
 │   │   ├── AudioControl.tsx                   # Mode, instrument, preset, capo & audio toolbar
-│   │   ├── CameraFeed.tsx                     # Webcam video, skeleton canvas, waveform & overlays
+│   │   ├── CameraFeed.tsx                     # Webcam video, skeleton canvas, Perf HUD & states
 │   │   ├── CircularDialHUD.tsx                # Sidebar chromatic dial indicator
 │   │   ├── CircularDialOverlay.tsx            # 12-sector on-canvas dial overlay
-│   │   ├── InputModeSelector.tsx              # Portal dropdown for input modes
+│   │   ├── ErrorBoundary.tsx                  # React error boundary fallback
+│   │   ├── GestureCheatSheet.tsx              # Collapsible gesture & mode reference
+│   │   ├── InputModeSelector.tsx              # Viewport-clamped portal dropdown
 │   │   ├── MappingLegend.tsx                  # Finger slots / chord grid / dial guide
 │   │   ├── NoteDisplay.tsx                    # Animated active note pills
+│   │   ├── OnboardingOverlay.tsx              # 3-step first-run onboarding modal
 │   │   ├── SettingsPanel.tsx                  # Note mapping, camera & audio settings modal
 │   │   ├── Sitar3DModel.tsx                   # Three.js GLB sitar renderer
 │   │   ├── SitarBackground.tsx                # Sitar backdrop wrapper
@@ -192,6 +205,10 @@ gesture-tune/
 │   ├── hooks/
 │   │   └── useHandTracking.ts                 # Camera lifecycle, tracking loop & audio sync
 │   ├── lib/
+│   │   ├── __tests__/
+│   │   │   ├── chordEngine.test.ts            # Unit tests for chord recognition & hysteresis
+│   │   │   ├── fingerExtension.test.ts        # Unit tests for 3D geometry & debouncer
+│   │   │   └── noteMapping.test.ts            # Unit tests for note parsing & transposition
 │   │   ├── audioSynth.ts                      # Web Audio soundfont + oscillator engine
 │   │   ├── chordEngine.ts                     # 16 chord templates, intervals & hysteresis
 │   │   ├── fingerExtension.ts                 # 3D joint-angle extension & handedness logic
@@ -213,7 +230,8 @@ gesture-tune/
 ├── LICENSE
 ├── next.config.ts
 ├── package.json
-└── tsconfig.json
+├── tsconfig.json
+└── vitest.config.ts
 ```
 
 ---
@@ -249,7 +267,6 @@ The following input modes are defined in [`src/lib/inputModes/registry.ts`](src/
 
 Additional engineering improvements planned:
 - Bundle MediaPipe WASM/model and soundfont assets locally for full offline support.
-- Add automated unit tests for `chordEngine.ts`, `noteMapping.ts`, and `fingerExtension.ts`.
 - Add Web MIDI output support to drive external DAWs and hardware synths.
 
 ---
