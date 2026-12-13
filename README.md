@@ -2,10 +2,11 @@
 
 Real-time, browser-based musical instrument and chord recognizer powered by webcam hand tracking, computer vision geometry, and Web Audio synthesis.
 
-**Live Demo:** [ADD VERCEL URL]
+**Live Demo:** [https://gesture-tune-zeta.vercel.app](https://gesture-tune-zeta.vercel.app)
 
 > **Note:** The repository is named `gesture-tune`, while the in-app studio interface is branded **Chordture** (*"Play music with your hands"*). All video processing, landmark inference, chord recognition, and audio synthesis run **100% client-side in your browser**.
 
+[![Try it live](https://img.shields.io/badge/Try_it_live-Vercel-000000?logo=vercel&logoColor=white)](https://gesture-tune-zeta.vercel.app)
 [![CI](https://github.com/Aniket-git10/gesture-tune/actions/workflows/ci.yml/badge.svg)](https://github.com/Aniket-git10/gesture-tune/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16.2.11-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
@@ -13,6 +14,17 @@ Real-time, browser-based musical instrument and chord recognizer powered by webc
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-Tasks_Vision_0.10.35-0097A7)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+---
+
+## Quick Start for Recruiters
+
+1. **Open the live app**: Visit [https://gesture-tune-zeta.vercel.app](https://gesture-tune-zeta.vercel.app) in a desktop browser.
+2. **Allow camera access**: Grant webcam permission when prompted and click through the 3-step onboarding overlay.
+3. **Try Finger-to-Note Mapping** *(default mode)*: Extend individual fingers to trigger notes and see live chord recognition in the right sidebar.
+4. **Switch to Gesture Mode**: Select **Gesture Mode** from the top-left mode dropdown — for example, a **closed fist** plays **C Major**, and a **peace sign** (index + middle) plays **D Major**.
+
+> **HTTPS Requirement:** Browser webcam capture (`getUserMedia`) requires a secure context (`HTTPS` or `localhost`), so use the live Vercel link above or run locally on `http://localhost:3000`.
 
 ---
 
