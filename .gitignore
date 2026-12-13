@@ -63,3 +63,7 @@ __pycache__/
 *.swo
 Thumbs.db
 
+# local AI agent instructions
+CLAUDE.md
+AGENTS.md
+
