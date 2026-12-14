@@ -160,7 +160,7 @@ flowchart LR
 
 ---
 
-## Screenshots and Demo Recording
+## Screenshots
 
 ### Live Webcam Hand-Tracking Captures (`docs/screenshots/`)
 
@@ -186,19 +186,6 @@ flowchart LR
 | --- |
 | ![About and Credits Modal](docs/screenshots/about-credits-modal.png) |
 
-### Additional Media Assets (`docs/screenshots/` & `docs/demo.gif`)
-
-- **Instrument Selector / 3D Sitar Backdrop:** Add `docs/screenshots/instruments.png` once captured to showcase the multi-instrument switcher / Three.js sitar view.
-- **Demo Recording (`docs/demo.gif`):** Place a recorded live demonstration at `docs/demo.gif`. If you record an `.mp4` screen capture first, you can convert it into an optimized GIF with `ffmpeg` using a two-pass palette:
-
-```bash
-# 1. Generate an optimal 256-color palette (12 fps, 960px wide)
-ffmpeg -i demo.mp4 -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" palette.png
-
-# 2. Render the optimized GIF using the generated palette
-ffmpeg -i demo.mp4 -i palette.png -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse" docs/demo.gif
-```
-
 ---
 
 ## Project Folder Structure
@@ -209,8 +196,8 @@ gesture-tune/
 │   └── workflows/
 │       └── ci.yml                             # GitHub Actions CI (lint, test, build)
 ├── docs/
-│   ├── README.md                              # Screenshot & demo GIF instructions
-│   └── screenshots/                           # Application UI screenshots
+│   ├── README.md                              # Screenshot index
+│   └── screenshots/                           # Application & webcam screenshots
 ├── public/
 │   ├── classical_musical_instrument_-_sitar.glb
 │   └── images/
